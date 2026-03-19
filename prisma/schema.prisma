@@ -1,0 +1,165 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Tipos de plan de suscripción
+enum PlanType {
+  TRIAL
+  MICRO
+  ENTERPRISE
+}
+
+// Tipos de PQRS
+enum TipoPQRS {
+  Peticion
+  Queja
+  Reclamo
+  Sugerencia
+}
+
+// Prioridad del PQRS
+enum Prioridad {
+  Alta
+  Media
+  Baja
+}
+
+// Estado del PQRS
+enum EstadoPQRS {
+  Pendiente
+  En_Proceso
+  Resuelto
+  Cerrado
+}
+
+// Rol del usuario
+enum RolUsuario {
+  Admin
+  Empleado
+}
+
+// Empresa (Company)
+model Empresa {
+  id            String     @id @default(cuid())
+  nombre        String
+  nit           String     @unique
+  email         String     @unique
+  telefono      String?
+  direccion     String?
+  ciudad        String     @default("Cúcuta")
+  departamento  String     @default("Norte de Santander")
+  
+  // Suscripción
+  planType      PlanType   @default(TRIAL)
+  trialEndDate  DateTime?
+  isActive      Boolean    @default(true)
+  subscriptionDate DateTime?
+  
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  
+  usuarios      Usuario[]
+  pqrs          PQRS[]
+  clasificaciones Clasificacion[]
+}
+
+// Usuario (User)
+model Usuario {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  password     String
+  nombre       String
+  rol          RolUsuario @default(Empleado)
+  activo       Boolean    @default(true)
+  
+  empresaId    String
+  empresa      Empresa    @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  
+  pqrsCreados  PQRS[]     @relation("CreadorPQRS")
+  pqrsAsignados PQRS[]    @relation("AsignadoPQRS")
+  respuestas   Respuesta[]
+}
+
+// Clasificación predefinida
+model Clasificacion {
+  id          String   @id @default(cuid())
+  nombre      String
+  descripcion String?
+  color       String   @default("#6366f1")
+  
+  empresaId   String?
+  empresa     Empresa? @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  
+  pqrs        PQRS[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// PQRS (Peticiones, Quejas, Reclamos, Sugerencias)
+model PQRS {
+  id              String      @id @default(cuid())
+  numeroRadicado  String      @unique
+  titulo          String
+  descripcion     String
+  
+  // Clasificación automática
+  tipo            TipoPQRS
+  prioridad       Prioridad   @default(Media)
+  estado          EstadoPQRS  @default(Pendiente)
+  
+  // Información del solicitante
+  solicitanteNombre    String
+  solicitanteEmail     String?
+  solicitanteTelefono  String?
+  solicitanteDireccion String?
+  
+  // Fechas importantes
+  fechaRecepcion  DateTime    @default(now())
+  fechaLimite     DateTime?
+  fechaResolucion DateTime?
+  
+  // Relaciones
+  empresaId       String
+  empresa         Empresa     @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  
+  clasificacionId String?
+  clasificacion   Clasificacion? @relation(fields: [clasificacionId], references: [id])
+  
+  creadoPorId     String
+  creadoPor       Usuario     @relation("CreadorPQRS", fields: [creadoPorId], references: [id])
+  
+  asignadoAId     String?
+  asignadoA       Usuario?    @relation("AsignadoPQRS", fields: [asignadoAId], references: [id])
+  
+  respuestas      Respuesta[]
+  
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+}
+
+// Respuesta a PQRS
+model Respuesta {
+  id          String   @id @default(cuid())
+  contenido   String
+  
+  pqrsId      String
+  pqrs        PQRS     @relation(fields: [pqrsId], references: [id], onDelete: Cascade)
+  
+  usuarioId   String
+  usuario     Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
