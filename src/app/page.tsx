@@ -345,7 +345,7 @@ export default function LandingPage() {
               <span className="font-semibold">PQRS Pro</span>
             </div>
             <p className="text-sm text-muted-foreground text-center">
-              © 2024 PQRS Pro. Sistema de gestión inteligente para microempresas colombianas.
+              © 2026 PQRS Pro. Sistema de gestión inteligente para microempresas colombianas.
             </p>
             <div className="flex items-center gap-4 text-sm text-muted-foreground">
               <span>Cúcuta, Norte de Santander, Colombia</span>
